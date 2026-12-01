@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Секрет</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-image: url('bg.jpg'); /* Твоя первая фотка */
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+
+        /* Затемнение фона */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: -1;
+        }
+
+        .window {
+            background: rgba(30, 30, 30, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
+
+        .anime-img {
+            width: 100%;
+            max-height: 200px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: none; /* Показываем только во втором вопросе */
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .option {
+            padding: 15px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            text-align: left;
+            position: relative;
+            user-select: none;
+        }
+
+        .option:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Выбранный вариант */
+        .option.selected {
+            background: rgba(255, 255, 255, 0.9);
+            color: #000;
+            border-color: #fff;
+            font-weight: bold;
+        }
+
+        /* Неактивные варианты (становятся темными) */
+        .option.disabled {
+            background: rgba(0, 0, 0, 0.5);
+            color: rgba(255, 255, 255, 0.3);
+            border-color: transparent;
+            pointer-events: none;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            background: #5865F2; /* Красивый синий цвет */
+            color: white;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: none; /* Появляется только после выбора */
+        }
+
+        .btn:hover {
+            background: #4752C4;
+        }
+
+        .btn.show {
+            display: block;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="window" id="app">
+        <!-- Экран 1: Первый вопрос -->
+        <div id="screen-q1">
+            <div class="question-text" id="q1-text">Ты ещё встречаешься с тем парнем?</div>
+            <div class="options" id="q1-options">
+                <div class="option" data-value="yes">1) Да</div>
+                <div class="option" data-value="no">2) Нет</div>
+                <div class="option" data-value="50" id="q1-50">3) 50/50</div>
+            </div>
+            <button class="btn" id="btn-q1">Продолжить</button>
+        </div>
+
+        <!-- Экран 2: Второй вопрос -->
+        <div id="screen-q2" class="hidden">
+            <img src="anime.jpg" class="anime-img" id="q2-img" alt="Anime"> <!-- Твоя вторая фотка -->
+            <div class="question-text" id="q2-text">Я тебе друг? Только отвечай честно и не смотри что будет если ответить каждый раз по разному я старался</div>
+            <div class="options" id="q2-options">
+                <div class="option" data-value="teamo">1) Te amo</div>
+                <div class="option" data-value="yes">2) Да</div>
+                <div class="option" data-value="maybe" id="q2-maybe">3) Возможно</div>
+            </div>
+            <button class="btn" id="btn-q2">Продолжить</button>
+        </div>
+
+        <!-- Экран 3: Тексты и финалы -->
+        <div id="screen-text" class="hidden">
+            <div class="question-text" id="result-text"></div>
+            <button class="btn" id="btn-result">Продолжить</button>
+        </div>
+    </div>
+
+    <script>
+        // Настройки текстов
+        const texts = {
+            q1_yes: "Я за вас очень рад, вы самая лучшая пара как бы я не ревновал (но тебе с ним лучше, а я просто рад быть рядом)",
+            q1_no: "Если тебе грустно будет когда либо и не будет человека который бы поддержал пиши я всегда помогу или подскажу",
+            q1_50: "Подумай тщательно и ответь на вопрос только правду!",
+            q2_teamo: "Я тебя тоже люблю но я в душе думаю что ты это могла нажать специально чтоь посмотреть что тут но если это от души тебе не обязательно писать мне и подавать признаки что ты всё-таки испытываешь чувства и тд просто знай я всегда рад с тобой общаться и готов на все ради тебя я очень жду чтобы мы могли поговорить поближе",
+            q2_yes: "Я тебя люблю как подругу ты самое лучшее что могло быть со мной я безумно рад что ты у меня есть",
+            q2_maybe: "Подумай внимательно."
+        };
+
+        // Элементы страницы
+        const screenQ1 = document.getElementById('screen-q1');
+        const screenQ2 = document.getElementById('screen-q2');
+        const screenText = document.getElementById('screen-text');
+        const q1Options = document.getElementById('q1-options');
+        const q2Options = document.getElementById('q2-options');
+        const q2Img = document.getElementById('q2-img');
+        
+        const btnQ1 = document.getElementById('btn-q1');
+        const btnQ2 = document.getElementById('btn-q2');
+        const btnResult = document.getElementById('btn-result');
+        const resultText = document.getElementById('result-text');
+
+        let selectedQ1 = null;
+        let selectedQ2 = null;
+        let currentState = 'q1_start';
+
+        // Функция для сброса кнопок и выбора
+        function resetOptions(container, button) {
+            const opts = container.querySelectorAll('.option');
+            opts.forEach(o => o.classList.remove('selected', 'disabled'));
+            button.classList.remove('show');
+        }
+
+        // Обработка кликов по первому вопросу
+        q1Options.addEventListener('click', (e) => {
+            const target = e.target.closest('.option');
+            if (!target) return;
+
+            selectedQ1 = target.dataset.value;
+
+            // Визуал: выбранный - яркий, остальные темные
+            const opts = q1Options.querySelectorAll('.option');
+            opts.forEach(o => {
+                if (o === target) o.classList.add('selected');
+                else o.classList.add('disabled');
+            });
+
+            // Показываем кнопку "Продолжить"
+            btnQ1.classList.add('show');
+        });
+
+        // Логика нажатия "Продолжить" в первом вопросе
+        btnQ1.addEventListener('click', () => {
+            if (selectedQ1 === 'yes') {
+                showResult(texts.q1_yes);
+            } else if (selectedQ1 === 'no') {
+                showResult(texts.q1_no, () => {
+                    goToQ2();
+                });
+            } else if (selectedQ1 === '50') {
+                showResult(texts.q1_50, () => {
+                    // Возвращаемся к первому вопросу, но без 50/50
+                    resetOptions(q1Options, btnQ1);
+                    document.getElementById('q1-50').style.display = 'none';
+                    selectedQ1 = null;
+                });
+            }
+        });
+
+        // Переход ко второму вопросу
+        function goToQ2() {
+            screenQ1.classList.add('hidden');
+            screenText.classList.add('hidden');
+            screenQ2.classList.remove('hidden');
+            q2Img.style.display = 'block'; // Показываем аниме-фотку
+            resetOptions(q2Options, btnQ2);
+            currentState = 'q2';
+        }
+
+        // Обработка кликов по второму вопросу
+        q2Options.addEventListener('click', (e) => {
+            const target = e.target.closest('.option');
+            if (!target) return;
+
+            selectedQ2 = target.dataset.value;
+
+            const opts = q2Options.querySelectorAll('.option');
+            opts.forEach(o => {
+                if (o === target) o.classList.add('selected');
+                else o.classList.add('disabled');
+            });
+
+            btnQ2.classList.add('show');
+        });
+
+        // Логика нажатия "Продолжить" во втором вопросе
+        btnQ2.addEventListener('click', () => {
+            if (selectedQ2 === 'teamo') {
+                showResult(texts.q2_teamo);
+            } else if (selectedQ2 === 'yes') {
+                showResult(texts.q2_yes);
+            } else if (selectedQ2 === 'maybe') {
+                showResult(texts.q2_maybe, () => {
+                    // Возвращаемся ко второму вопросу, но оставляем только Te amo и Да
+                    screenText.classList.add('hidden');
+                    screenQ2.classList.remove('hidden');
+                    resetOptions(q2Options, btnQ2);
+                    document.getElementById('q2-maybe').style.display = 'none';
+                    selectedQ2 = null;
+                });
+            }
+        });
+
+        // Функция показа текста
+        function showResult(text, nextAction = null) {
+            screenQ1.classList.add('hidden');
+            screenQ2.classList.add('hidden');
+            screenText.classList.remove('hidden');
+            
+            resultText.textContent = text;
+            
+            // Настраиваем кнопку "Продолжить" на экране текста
+            if (nextAction) {
+                btnResult.style.display = 'block';
+                btnResult.onclick = nextAction;
+            } else {
+                // Если это финал, просто прячем кнопку (или можно написать "Конец")
+                btnResult.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
